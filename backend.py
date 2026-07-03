@@ -35,7 +35,21 @@ def get_database_url():
             "DATABASE_URL is missing. Please add your Render PostgreSQL External Database URL to .env"
         )
 
-    if "sslmode=" not in database_url:
+    database_url = database_url.strip()
+
+    if "sslmode=" in database_url:
+        # Fix malformed URLs like
+        # postgresql://.../tripmemorysslmode=require
+        sslmode_index = database_url.find("sslmode=")
+        if sslmode_index != -1 and sslmode_index > 0:
+            separator = database_url[sslmode_index - 1]
+            if separator not in "?&":
+                database_url = (
+                    database_url[:sslmode_index]
+                    + "?"
+                    + database_url[sslmode_index:]
+                )
+    else:
         separator = "&" if "?" in database_url else "?"
         database_url = f"{database_url}{separator}sslmode=require"
 
